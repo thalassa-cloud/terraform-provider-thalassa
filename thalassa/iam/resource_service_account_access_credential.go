@@ -41,15 +41,10 @@ func ResourceServiceAccountAccessCredential() *schema.Resource {
 				Type:        schema.TypeList,
 				Optional:    true,
 				ForceNew:    true,
-				Description: "List of scopes for the access credential",
+				Description: "List of scopes for the access credential. Examples: api:read, api:write, kubernetes, objectStorage",
 				Elem: &schema.Schema{
-					Type: schema.TypeString,
-					ValidateFunc: validate.StringInSlice([]string{
-						"api:read",
-						"api:write",
-						"kubernetes",
-						"objectStorage",
-					}, false),
+					Type:         schema.TypeString,
+					ValidateFunc: validate.StringIsNotWhiteSpace,
 				},
 			},
 			"access_key": {

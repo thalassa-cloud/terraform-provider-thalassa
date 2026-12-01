@@ -49,7 +49,7 @@ output "federated_identity_id" {
 
 ### Required
 
-- `allowed_scopes` (List of String) Scopes the federated identity is allowed to access
+- `allowed_scopes` (List of String) Scopes the federated identity is allowed to access. Examples: api:read, api:write, kubernetes, objectStorage
 - `audience_match_mode` (String) How audience matching is performed: exact, any, or all
 - `name` (String) Name of the federated identity
 - `provider_id` (String) Identity of the federated identity provider
