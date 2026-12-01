@@ -77,6 +77,7 @@ output "nat_gateway_endpoint_ip" {
 ### Read-Only
 
 - `endpoint_ip` (String) Endpoint IP of the NatGateway
+- `endpoint_ipv6` (String) Endpoint IPv6 of the NatGateway
 - `id` (String) The ID of this resource.
 - `slug` (String)
 - `status` (String) Status of the NatGateway
