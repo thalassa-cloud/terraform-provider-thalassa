@@ -21,12 +21,6 @@ var (
 		string(iam.AudienceMatchModeAny),
 		string(iam.AudienceMatchModeAll),
 	}
-	federatedIdentityAllowedScopes = []string{
-		string(iam.AccessCredentialsScopeAPIRead),
-		string(iam.AccessCredentialsScopeAPIWrite),
-		string(iam.AccessCredentialsScopeKubernetes),
-		string(iam.AccessCredentialsScopeObjectStorage),
-	}
 	federatedIdentityStatuses = []string{
 		string(iam.FederatedIdentityStatusActive),
 		string(iam.FederatedIdentityStatusInactive),
@@ -116,10 +110,10 @@ func ResourceFederatedIdentity() *schema.Resource {
 			"allowed_scopes": {
 				Type:        schema.TypeList,
 				Required:    true,
-				Description: "Scopes the federated identity is allowed to access",
+				Description: "Scopes the federated identity is allowed to access. Examples: api:read, api:write, kubernetes, objectStorage",
 				Elem: &schema.Schema{
 					Type:         schema.TypeString,
-					ValidateFunc: validate.StringInSlice(federatedIdentityAllowedScopes, false),
+					ValidateFunc: validate.StringIsNotWhiteSpace,
 				},
 			},
 			"status": {

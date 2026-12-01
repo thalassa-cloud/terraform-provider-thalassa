@@ -86,7 +86,7 @@ output "storage_credential_id" {
 ### Optional
 
 - `expires_at` (String) Expiration timestamp of the access credential (RFC3339 format)
-- `scopes` (List of String) List of scopes for the access credential
+- `scopes` (List of String) List of scopes for the access credential. Examples: api:read, api:write, kubernetes, objectStorage
 
 ### Read-Only
 

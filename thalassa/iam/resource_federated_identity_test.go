@@ -3,6 +3,7 @@ package iam
 import (
 	"testing"
 
+	tfschema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -87,6 +88,32 @@ func TestResourceFederatedIdentity(t *testing.T) {
 		assert.True(t, schema["conditions"].Optional)
 		assert.True(t, schema["organisation_id"].Optional)
 		assert.True(t, schema["organisation_id"].ForceNew)
+	})
+
+	t.Run("allowed scopes accept unknown values", func(t *testing.T) {
+		validateScope := resource.Schema["allowed_scopes"].Elem.(*tfschema.Schema).ValidateFunc
+		assert.NotNil(t, validateScope)
+
+		tests := []struct {
+			name    string
+			value   string
+			wantErr bool
+		}{
+			{name: "known scope", value: "api:read"},
+			{name: "unknown scope", value: "dns"},
+			{name: "empty", value: "", wantErr: true},
+			{name: "whitespace", value: "   ", wantErr: true},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				_, errs := validateScope(tt.value, "allowed_scopes")
+				if tt.wantErr {
+					assert.NotEmpty(t, errs)
+					return
+				}
+				assert.Empty(t, errs)
+			})
+		}
 	})
 
 	t.Run("resource CRUD operations", func(t *testing.T) {
