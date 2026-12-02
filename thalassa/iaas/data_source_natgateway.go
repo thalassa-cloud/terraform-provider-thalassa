@@ -80,6 +80,11 @@ func DataSourceNatGateway() *schema.Resource {
 				Computed:    true,
 				Description: "Endpoint IP of the NAT Gateway",
 			},
+			"endpoint_ipv6": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: "Endpoint IPv6 of the NAT Gateway",
+			},
 			"v4_ip": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -219,6 +224,7 @@ func dataSourceNatGatewayRead(ctx context.Context, d *schema.ResourceData, m any
 	_ = d.Set("slug", natGateway.Slug)
 	_ = d.Set("description", natGateway.Description)
 	_ = d.Set("endpoint_ip", natGateway.EndpointIP)
+	_ = d.Set("endpoint_ipv6", natGateway.EndpointIPv6)
 	_ = d.Set("status", natGateway.Status)
 	_ = d.Set("v4_ip", natGateway.V4IP)
 	_ = d.Set("v6_ip", natGateway.V6IP)

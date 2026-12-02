@@ -18,19 +18,23 @@ const (
 type KmsKeyType string
 
 const (
-	KmsKeyTypeAES128GCM96      KmsKeyType = "aes128-gcm96"
-	KmsKeyTypeAES256GCM96      KmsKeyType = "aes256-gcm96"
-	KmsKeyTypeChaCha20Poly1305 KmsKeyType = "chacha20-poly1305"
-	KmsKeyTypeEd25519          KmsKeyType = "ed25519"
-	KmsKeyTypeECDSAP256        KmsKeyType = "ecdsa-p256"
-	KmsKeyTypeECDSAP384        KmsKeyType = "ecdsa-p384"
-	KmsKeyTypeECDSAP521        KmsKeyType = "ecdsa-p521"
-	KmsKeyTypeRSA2048          KmsKeyType = "rsa-2048"
-	KmsKeyTypeRSA3072          KmsKeyType = "rsa-3072"
-	KmsKeyTypeRSA4096          KmsKeyType = "rsa-4096"
-	KmsKeyTypeHMAC             KmsKeyType = "hmac"
-	KmsKeyTypeHMACSHA256       KmsKeyType = "hmac-sha256"
-	KmsKeyTypeHMACSHA512       KmsKeyType = "hmac-sha512"
+	KmsKeyTypeAES128GCM96       KmsKeyType = "aes128-gcm96"
+	KmsKeyTypeAES256GCM96       KmsKeyType = "aes256-gcm96"
+	KmsKeyTypeChaCha20Poly1305  KmsKeyType = "chacha20-poly1305"
+	KmsKeyTypeXChaCha20Poly1305 KmsKeyType = "xchacha20-poly1305"
+	KmsKeyTypeEd25519           KmsKeyType = "ed25519"
+	KmsKeyTypeECDSAP256         KmsKeyType = "ecdsa-p256"
+	KmsKeyTypeECDSAP384         KmsKeyType = "ecdsa-p384"
+	KmsKeyTypeECDSAP521         KmsKeyType = "ecdsa-p521"
+	KmsKeyTypeRSA2048           KmsKeyType = "rsa-2048"
+	KmsKeyTypeRSA3072           KmsKeyType = "rsa-3072"
+	KmsKeyTypeRSA4096           KmsKeyType = "rsa-4096"
+	KmsKeyTypeMLDSA44           KmsKeyType = "mldsa-44"
+	KmsKeyTypeMLDSA65           KmsKeyType = "mldsa-65"
+	KmsKeyTypeMLDSA87           KmsKeyType = "mldsa-87"
+	KmsKeyTypeHMAC              KmsKeyType = "hmac"
+	KmsKeyTypeHMACSHA256        KmsKeyType = "hmac-sha256"
+	KmsKeyTypeHMACSHA512        KmsKeyType = "hmac-sha512"
 )
 
 // IsValid reports whether the key type is supported.
@@ -39,6 +43,7 @@ func (t KmsKeyType) IsValid() bool {
 	case KmsKeyTypeAES128GCM96,
 		KmsKeyTypeAES256GCM96,
 		KmsKeyTypeChaCha20Poly1305,
+		KmsKeyTypeXChaCha20Poly1305,
 		KmsKeyTypeEd25519,
 		KmsKeyTypeECDSAP256,
 		KmsKeyTypeECDSAP384,
@@ -46,6 +51,9 @@ func (t KmsKeyType) IsValid() bool {
 		KmsKeyTypeRSA2048,
 		KmsKeyTypeRSA3072,
 		KmsKeyTypeRSA4096,
+		KmsKeyTypeMLDSA44,
+		KmsKeyTypeMLDSA65,
+		KmsKeyTypeMLDSA87,
 		KmsKeyTypeHMAC,
 		KmsKeyTypeHMACSHA256,
 		KmsKeyTypeHMACSHA512:

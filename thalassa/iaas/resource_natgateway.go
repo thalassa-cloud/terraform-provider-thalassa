@@ -86,6 +86,11 @@ func resourceNatGateway() *schema.Resource {
 				Computed:    true,
 				Description: "Endpoint IP of the NatGateway",
 			},
+			"endpoint_ipv6": {
+				Type:        schema.TypeString,
+				Computed:    true,
+				Description: "Endpoint IPv6 of the NatGateway",
+			},
 			"status": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -186,6 +191,7 @@ func resourceNatGatewayCreate(ctx context.Context, d *schema.ResourceData, m any
 				if strings.TrimSpace(natGateway.EndpointIP) != "" {
 					_ = d.Set("status", natGateway.Status)
 					_ = d.Set("endpoint_ip", natGateway.EndpointIP)
+					_ = d.Set("endpoint_ipv6", natGateway.EndpointIPv6)
 					_ = d.Set("v4_ip", natGateway.V4IP)
 					_ = d.Set("v6_ip", natGateway.V6IP)
 					return resourceNatGatewayRead(ctx, d, m)
@@ -224,6 +230,7 @@ func resourceNatGatewayRead(ctx context.Context, d *schema.ResourceData, m any) 
 	_ = d.Set("subnet_id", natGateway.Subnet.Identity)
 	_ = d.Set("vpc_id", natGateway.Vpc.Identity)
 	_ = d.Set("endpoint_ip", natGateway.EndpointIP)
+	_ = d.Set("endpoint_ipv6", natGateway.EndpointIPv6)
 	_ = d.Set("status", natGateway.Status)
 	_ = d.Set("v4_ip", natGateway.V4IP)
 	_ = d.Set("v6_ip", natGateway.V6IP)
