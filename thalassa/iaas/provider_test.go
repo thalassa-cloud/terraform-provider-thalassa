@@ -60,3 +60,19 @@ func testAccVolumeType() string {
 
 	return "Block"
 }
+
+func testAccAvailabilityZone() string {
+	if availabilityZone := os.Getenv("THALASSA_TEST_AVAILABILITY_ZONE"); availabilityZone != "" {
+		return availabilityZone
+	}
+
+	return testAccRegion() + "a"
+}
+
+func testAccMachineImage() string {
+	if machineImage := os.Getenv("THALASSA_TEST_MACHINE_IMAGE"); machineImage != "" {
+		return machineImage
+	}
+
+	return "debian-13-f132a063bcfe"
+}
