@@ -81,8 +81,7 @@ func resourceVirtualMachineInstance() *schema.Resource {
 			"machine_type": {
 				Type:        schema.TypeString,
 				Required:    true,
-				ForceNew:    true,
-				Description: "Machine type of the virtual machine instance",
+				Description: "Machine type of the virtual machine instance. Changing this updates the instance in place; the guest may need a restart for the new type to fully apply.",
 			},
 			"machine_image": {
 				Type:        schema.TypeString,
@@ -431,6 +430,8 @@ func resourceVirtualMachineInstanceUpdate(ctx context.Context, d *schema.Resourc
 
 	identity := d.Get("id").(string)
 
+	machineTypeChanged := d.HasChange("machine_type")
+
 	virtualMachineInstance, err := client.IaaS().UpdateMachine(ctx, identity, updateVirtualMachineInstance)
 	if err != nil {
 		if tcclient.IsNotFound(err) {
@@ -438,56 +439,63 @@ func resourceVirtualMachineInstanceUpdate(ctx context.Context, d *schema.Resourc
 		}
 		return diag.FromErr(fmt.Errorf("failed to update virtual machine instance: %w", err))
 	}
-	if virtualMachineInstance != nil {
-		_ = d.Set("name", virtualMachineInstance.Name)
-		_ = d.Set("description", virtualMachineInstance.Description)
-		_ = d.Set("slug", virtualMachineInstance.Slug)
-		_ = d.Set("labels", virtualMachineInstance.Labels)
-		_ = d.Set("annotations", virtualMachineInstance.Annotations)
-		_ = d.Set("status", virtualMachineInstance.Status.Status)
-		_ = d.Set("state", virtualMachineInstance.State)
-
-		_ = d.Set("ip_addresses", getIPAddresses(virtualMachineInstance))
-		_ = d.Set("attached_volume_ids", getAttachedVolumeIds(virtualMachineInstance))
-
-		if virtualMachineInstance.MachineType != nil {
-			setMachineTypeField(d, virtualMachineInstance.MachineType)
-		}
-		if virtualMachineInstance.MachineImage != nil {
-			setMachineImageField(d, virtualMachineInstance.MachineImage)
-		}
-
-		_ = d.Set("subnet_id", virtualMachineInstance.Subnet.Identity)
-		_ = d.Set("delete_protection", virtualMachineInstance.DeleteProtection)
-		_ = d.Set("cloud_init", virtualMachineInstance.CloudInit)
-		_ = d.Set("cloud_init_template_id", cloudInitTemplateId)
-
-		securityGroupAttachments := make([]string, len(virtualMachineInstance.SecurityGroups))
-		for i, securityGroup := range virtualMachineInstance.SecurityGroups {
-			securityGroupAttachments[i] = securityGroup.Identity
-		}
-		_ = d.Set("security_group_attachments", securityGroupAttachments)
-
-		if virtualMachineInstance.AvailabilityZone != nil {
-			_ = d.Set("availability_zone", *virtualMachineInstance.AvailabilityZone)
-		} else if currentMachine.AvailabilityZone != nil {
-			_ = d.Set("availability_zone", *currentMachine.AvailabilityZone)
-		} else {
-			_ = d.Set("availability_zone", "")
-		}
-
-		if virtualMachineInstance.PersistentVolume != nil {
-			_ = d.Set("root_volume_size_gb", virtualMachineInstance.PersistentVolume.Size)
-			_ = d.Set("root_volume_id", virtualMachineInstance.PersistentVolume.Identity)
-			if virtualMachineInstance.PersistentVolume.VolumeType != nil {
-				setRootVolumeTypeField(d, virtualMachineInstance.PersistentVolume.VolumeType)
-			}
-		}
-
-		return nil
+	if virtualMachineInstance == nil {
+		return resourceVirtualMachineInstanceRead(ctx, d, m)
 	}
 
-	return resourceVirtualMachineInstanceRead(ctx, d, m)
+	if machineTypeChanged {
+		virtualMachineInstance, err = waitForMachineTypeUpdate(ctx, client.IaaS(), identity, machineType)
+		if err != nil {
+			return diag.FromErr(err)
+		}
+	}
+
+	_ = d.Set("name", virtualMachineInstance.Name)
+	_ = d.Set("description", virtualMachineInstance.Description)
+	_ = d.Set("slug", virtualMachineInstance.Slug)
+	_ = d.Set("labels", virtualMachineInstance.Labels)
+	_ = d.Set("annotations", virtualMachineInstance.Annotations)
+	_ = d.Set("status", virtualMachineInstance.Status.Status)
+	_ = d.Set("state", virtualMachineInstance.State)
+
+	_ = d.Set("ip_addresses", getIPAddresses(virtualMachineInstance))
+	_ = d.Set("attached_volume_ids", getAttachedVolumeIds(virtualMachineInstance))
+
+	if virtualMachineInstance.MachineType != nil {
+		setMachineTypeField(d, virtualMachineInstance.MachineType)
+	}
+	if virtualMachineInstance.MachineImage != nil {
+		setMachineImageField(d, virtualMachineInstance.MachineImage)
+	}
+
+	_ = d.Set("subnet_id", virtualMachineInstance.Subnet.Identity)
+	_ = d.Set("delete_protection", virtualMachineInstance.DeleteProtection)
+	_ = d.Set("cloud_init", virtualMachineInstance.CloudInit)
+	_ = d.Set("cloud_init_template_id", cloudInitTemplateId)
+
+	securityGroupAttachments := make([]string, len(virtualMachineInstance.SecurityGroups))
+	for i, securityGroup := range virtualMachineInstance.SecurityGroups {
+		securityGroupAttachments[i] = securityGroup.Identity
+	}
+	_ = d.Set("security_group_attachments", securityGroupAttachments)
+
+	if virtualMachineInstance.AvailabilityZone != nil {
+		_ = d.Set("availability_zone", *virtualMachineInstance.AvailabilityZone)
+	} else if currentMachine.AvailabilityZone != nil {
+		_ = d.Set("availability_zone", *currentMachine.AvailabilityZone)
+	} else {
+		_ = d.Set("availability_zone", "")
+	}
+
+	if virtualMachineInstance.PersistentVolume != nil {
+		_ = d.Set("root_volume_size_gb", virtualMachineInstance.PersistentVolume.Size)
+		_ = d.Set("root_volume_id", virtualMachineInstance.PersistentVolume.Identity)
+		if virtualMachineInstance.PersistentVolume.VolumeType != nil {
+			setRootVolumeTypeField(d, virtualMachineInstance.PersistentVolume.VolumeType)
+		}
+	}
+
+	return nil
 }
 
 func resourceVirtualMachineInstanceDelete(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
@@ -525,6 +533,83 @@ func resourceVirtualMachineInstanceDelete(ctx context.Context, d *schema.Resourc
 				return nil
 			}
 		}
+	}
+}
+
+func waitForMachineTypeUpdate(ctx context.Context, client *iaas.Client, identity, machineType string) (*iaas.Machine, error) {
+	ctxWithTimeout, cancel := context.WithTimeout(ctx, 20*time.Minute)
+	defer cancel()
+
+	lastStatus := ""
+	for {
+		machine, err := client.GetMachine(ctxWithTimeout, identity)
+		if err != nil {
+			if ctxWithTimeout.Err() != nil {
+				return nil, fmt.Errorf("timeout while waiting for virtual machine instance machine type update (current status: %s): %w", lastStatus, ctxWithTimeout.Err())
+			}
+			if tcclient.IsNotFound(err) {
+				return nil, fmt.Errorf("virtual machine instance %s was not found while waiting for machine type update", identity)
+			}
+			return nil, fmt.Errorf("failed to get virtual machine instance while waiting for machine type update: %w", err)
+		}
+		if machine == nil {
+			return nil, fmt.Errorf("virtual machine instance %s was not found while waiting for machine type update", identity)
+		}
+
+		lastStatus = machine.Status.Status
+		if err := machineUpdateFailedStatus(machine); err != nil {
+			return nil, err
+		}
+		if machineTypeMatchesRef(machine.MachineType, machineType) && machineUpdateStatusSettled(machine.Status.Status) {
+			return machine, nil
+		}
+
+		select {
+		case <-ctxWithTimeout.Done():
+			return nil, fmt.Errorf("timeout while waiting for virtual machine instance machine type update (current status: %s)", lastStatus)
+		case <-time.After(2 * time.Second):
+		}
+	}
+}
+
+func machineTypeMatchesRef(machineType *iaas.MachineType, ref string) bool {
+	if machineType == nil {
+		return false
+	}
+	ref = strings.TrimSpace(ref)
+	if ref == "" {
+		return false
+	}
+	if machineType.Identity != "" && strings.EqualFold(machineType.Identity, ref) {
+		return true
+	}
+	if machineType.Name != "" && strings.EqualFold(machineType.Name, ref) {
+		return true
+	}
+	return machineType.Slug != "" && strings.EqualFold(machineType.Slug, ref)
+}
+
+func machineUpdateStatusSettled(status string) bool {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "ready", string(iaas.MachineStateRunning), string(iaas.MachineStateStopped):
+		return true
+	default:
+		return false
+	}
+}
+
+func machineUpdateFailedStatus(machine *iaas.Machine) error {
+	if machine == nil {
+		return nil
+	}
+	switch strings.ToLower(strings.TrimSpace(machine.Status.Status)) {
+	case "failed", "error":
+		if message := strings.TrimSpace(machine.Status.StatusMessage); message != "" {
+			return fmt.Errorf("virtual machine instance update failed: %s (%s)", machine.Status.Status, message)
+		}
+		return fmt.Errorf("virtual machine instance update failed with status: %s", machine.Status.Status)
+	default:
+		return nil
 	}
 }
 

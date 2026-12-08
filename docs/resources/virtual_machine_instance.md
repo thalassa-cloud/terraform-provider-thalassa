@@ -137,7 +137,7 @@ output "load_balancer_port" {
 ### Required
 
 - `machine_image` (String) Machine image for the virtual machine instance. You may pass the image identity, slug, or name (name match is case-insensitive)
-- `machine_type` (String) Machine type of the virtual machine instance
+- `machine_type` (String) Machine type of the virtual machine instance. Changing this updates the instance in place; the guest may need a restart for the new type to fully apply.
 - `name` (String) Name of the Virtual Machine Instance
 - `subnet_id` (String) Subnet of the Virtual Machine Instance
 
