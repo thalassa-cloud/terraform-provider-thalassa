@@ -74,5 +74,5 @@ func testAccMachineImage() string {
 		return machineImage
 	}
 
-	return "ubuntu-22.04"
+	return "debian-13-f132a063bcfe"
 }
