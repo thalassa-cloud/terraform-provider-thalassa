@@ -593,6 +593,12 @@ type CreateMachineVolume struct {
 	DeleteOnTermination *bool `json:"deleteOnTermination,omitempty"`
 }
 
+// ChangeInstanceTypeRequest changes only the instance type of a virtual machine.
+type ChangeInstanceTypeRequest struct {
+	// InstanceType is the slug or identity of the instance type.
+	InstanceType string `json:"instanceType"`
+}
+
 type UpdateMachine struct {
 	Name        string      `json:"name"`
 	Description string      `json:"description"`
@@ -609,6 +615,9 @@ type UpdateMachine struct {
 	// Depending on the region, VMs may be live migrated automatically. If not supported, the machine will be stopped and restarted in the new zone.
 	AvailabilityZone *string `json:"availabilityZone,omitempty"`
 
+	// MachineType is the slug or identity of the machine type.
+	// The guest keeps its current CPU and memory until the instance is restarted.
+	// Prefer ChangeInstanceType when only the instance type should change.
 	MachineType      *string `json:"machineType,omitempty"`
 	DeleteProtection *bool   `json:"deleteProtection,omitempty"`
 

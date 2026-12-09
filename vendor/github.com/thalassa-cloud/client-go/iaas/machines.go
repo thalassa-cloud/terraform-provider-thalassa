@@ -86,6 +86,24 @@ func (c *Client) UpdateMachine(ctx context.Context, identity string, update Upda
 	return machine, nil
 }
 
+// ChangeInstanceType replaces only the instance type of a machine.
+// The instance can stay running. CPU and memory inside the guest change after a restart.
+func (c *Client) ChangeInstanceType(ctx context.Context, identity string, instanceType string) (*Machine, error) {
+	var machine *Machine
+	req := c.R().
+		SetBody(ChangeInstanceTypeRequest{InstanceType: instanceType}).
+		SetResult(&machine)
+
+	resp, err := c.Do(ctx, req, client.PUT, fmt.Sprintf("%s/%s/instance-type", MachineEndpoint, identity))
+	if err != nil {
+		return nil, err
+	}
+	if err := c.Check(resp); err != nil {
+		return machine, err
+	}
+	return machine, nil
+}
+
 // DeleteMachine deletes a specific Machine by its identity.
 func (c *Client) DeleteMachine(ctx context.Context, identity string) error {
 	req := c.R()
