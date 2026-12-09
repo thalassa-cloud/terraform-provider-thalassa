@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/go-resty/resty/v2"
@@ -49,6 +50,55 @@ func WithRetries(count int, waitTime, maxWaitTime time.Duration) Option {
 				SetRetryMaxWaitTime(maxWaitTime)
 		}
 		return nil
+	}
+}
+
+// WithRetriesForMethods enables retries for transient transport failures on the
+// given HTTP methods only. Other methods are not retried, so a connection reset
+// cannot duplicate an unsafe write unless that method is explicitly allowed.
+func WithRetriesForMethods(count int, waitTime, maxWaitTime time.Duration, methods ...string) Option {
+	return func(c *thalassaCloudClient) error {
+		if count <= 0 {
+			return nil
+		}
+		allowed, err := normalizeHTTPMethods(methods)
+		if err != nil {
+			return err
+		}
+		c.resty.
+			SetRetryCount(count).
+			SetRetryWaitTime(waitTime).
+			SetRetryMaxWaitTime(maxWaitTime).
+			AddRetryCondition(retryTransportErrorForMethods(allowed))
+		return nil
+	}
+}
+
+func normalizeHTTPMethods(methods []string) (map[string]struct{}, error) {
+	if len(methods) == 0 {
+		return nil, errors.New("at least one HTTP method is required")
+	}
+	allowed := make(map[string]struct{}, len(methods))
+	for _, method := range methods {
+		method = strings.ToUpper(strings.TrimSpace(method))
+		if method == "" {
+			return nil, errors.New("HTTP method cannot be empty")
+		}
+		allowed[method] = struct{}{}
+	}
+	return allowed, nil
+}
+
+func retryTransportErrorForMethods(allowed map[string]struct{}) resty.RetryConditionFunc {
+	return func(resp *resty.Response, err error) bool {
+		if err == nil {
+			return false
+		}
+		if resp == nil || resp.Request == nil {
+			return false
+		}
+		_, ok := allowed[strings.ToUpper(strings.TrimSpace(resp.Request.Method))]
+		return ok
 	}
 }
 

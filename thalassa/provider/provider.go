@@ -4,12 +4,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/thalassa-cloud/client-go/pkg/client"
 	"github.com/thalassa-cloud/client-go/thalassa"
+)
+
+const (
+	defaultRetryCount   = 3
+	defaultRetryWait    = 500 * time.Millisecond
+	defaultRetryMaxWait = 5 * time.Second
 )
 
 func GetProvider(m any) ConfiguredProvider {
@@ -42,11 +50,7 @@ func ProviderConfigure(ctx context.Context, d *schema.ResourceData) (any, diag.D
 	allowInsecureOIDC := d.Get("allow_insecure_oidc").(bool)
 	projectID := d.Get("project_id").(string)
 
-	opts := []client.Option{
-		client.WithBaseURL(apiEndpoint),
-		client.WithOrganisation(organisation),
-		client.WithUserAgent("thalassa-cloud/terraform-provider-thalassa"),
-	}
+	opts := baseClientOptions(apiEndpoint, organisation)
 
 	hasAuth := false
 	if token != "" {
@@ -96,11 +100,7 @@ func GetClient(provider ConfiguredProvider, d *schema.ResourceData) (thalassa.Cl
 		return nil, err
 	}
 
-	opts := []client.Option{
-		client.WithBaseURL(provider.apiEndpoint),
-		client.WithOrganisation(organisation),
-		client.WithUserAgent("thalassa-cloud/terraform-provider-thalassa"),
-	}
+	opts := baseClientOptions(provider.apiEndpoint, organisation)
 
 	hasAuth := false
 	if provider.token != "" {
@@ -126,11 +126,22 @@ func GetClient(provider ConfiguredProvider, d *schema.ResourceData) (thalassa.Cl
 		return nil, errors.New("no authentication method provided")
 	}
 
-	client, err := thalassa.NewClient(opts...)
+	c, err := thalassa.NewClient(opts...)
 	if err != nil {
 		return nil, err
 	}
-	return client, nil
+	return c, nil
+}
+
+// baseClientOptions configures shared API client defaults, including GET-only
+// retries for transient transport failures such as connection resets.
+func baseClientOptions(apiEndpoint, organisation string) []client.Option {
+	return []client.Option{
+		client.WithBaseURL(apiEndpoint),
+		client.WithOrganisation(organisation),
+		client.WithUserAgent("thalassa-cloud/terraform-provider-thalassa"),
+		client.WithRetriesForMethods(defaultRetryCount, defaultRetryWait, defaultRetryMaxWait, http.MethodGet),
+	}
 }
 
 func getOrganisation(provider ConfiguredProvider, d *schema.ResourceData) (string, error) {
