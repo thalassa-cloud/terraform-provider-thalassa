@@ -317,15 +317,15 @@ func resourceKubernetesCluster() *schema.Resource {
 			"storage": {
 				Type:        schema.TypeList,
 				Optional:    true,
-				ForceNew:    true,
+				Computed:    true,
 				MaxItems:    1,
-				Description: "CSI storage driver deployment settings for the Kubernetes Cluster. Create-only.",
+				Description: "CSI storage driver deployment settings for the Kubernetes Cluster. Omit to keep the value returned by the API.",
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"thalassa_csi": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ForceNew:     true,
+							Computed:     true,
 							ValidateFunc: validate.StringInSlice([]string{"managed", "disabled"}, false),
 							Description:  "Thalassa CSI driver deployment. Must be managed or disabled. Default: managed.",
 						},
@@ -595,9 +595,7 @@ func resourceKubernetesClusterRead(ctx context.Context, d *schema.ResourceData, 
 		_ = d.Set("region", kubernetesCluster.Region.Identity)
 	}
 
-	if kubernetesCluster.Configuration.Storage != nil {
-		_ = d.Set("storage", flattenKubernetesClusterStorage(kubernetesCluster.Configuration.Storage))
-	}
+	_ = d.Set("storage", flattenKubernetesClusterStorage(kubernetesCluster.Configuration.Storage))
 
 	return nil
 }
@@ -840,15 +838,15 @@ func convertKubernetesClusterStorage(storage any) *kubernetes.KubernetesClusterS
 }
 
 func flattenKubernetesClusterStorage(storage *kubernetes.KubernetesClusterStorage) []any {
-	if storage == nil {
+	if storage == nil || storage.ThalassaCSI == nil || *storage.ThalassaCSI == "" {
 		return nil
 	}
 
-	result := map[string]any{}
-	if storage.ThalassaCSI != nil {
-		result["thalassa_csi"] = string(*storage.ThalassaCSI)
+	return []any{
+		map[string]any{
+			"thalassa_csi": string(*storage.ThalassaCSI),
+		},
 	}
-	return []any{result}
 }
 
 // convertApiServerACLs converts the API server ACLs from Terraform schema to the API format
