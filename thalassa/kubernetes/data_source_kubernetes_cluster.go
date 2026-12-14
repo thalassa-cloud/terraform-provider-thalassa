@@ -360,9 +360,7 @@ func setKubernetesClusterDataSourceState(d *schema.ResourceData, cluster kuberne
 	_ = d.Set("labels", cluster.Labels)
 	_ = d.Set("annotations", cluster.Annotations)
 
-	if cluster.Configuration.Storage != nil {
-		_ = d.Set("storage", flattenKubernetesClusterStorage(cluster.Configuration.Storage))
-	}
+	_ = d.Set("storage", flattenKubernetesClusterStorage(cluster.Configuration.Storage))
 
 	return nil
 }

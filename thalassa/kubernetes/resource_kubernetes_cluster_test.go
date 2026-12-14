@@ -206,3 +206,51 @@ func TestConvertAutoscalerConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestFlattenKubernetesClusterStorage(t *testing.T) {
+	managed := kubernetes.KubernetesClusterCSIDeploymentManaged
+	disabled := kubernetes.KubernetesClusterCSIDeploymentDisabled
+	empty := kubernetes.KubernetesClusterCSIDeployment("")
+
+	tests := []struct {
+		name     string
+		storage  *kubernetes.KubernetesClusterStorage
+		expected []any
+	}{
+		{
+			name:     "nil storage",
+			storage:  nil,
+			expected: nil,
+		},
+		{
+			name:     "empty storage object",
+			storage:  &kubernetes.KubernetesClusterStorage{},
+			expected: nil,
+		},
+		{
+			name:     "empty thalassa csi value",
+			storage:  &kubernetes.KubernetesClusterStorage{ThalassaCSI: &empty},
+			expected: nil,
+		},
+		{
+			name:    "managed thalassa csi",
+			storage: &kubernetes.KubernetesClusterStorage{ThalassaCSI: &managed},
+			expected: []any{
+				map[string]any{"thalassa_csi": "managed"},
+			},
+		},
+		{
+			name:    "disabled thalassa csi",
+			storage: &kubernetes.KubernetesClusterStorage{ThalassaCSI: &disabled},
+			expected: []any{
+				map[string]any{"thalassa_csi": "disabled"},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, flattenKubernetesClusterStorage(tt.storage))
+		})
+	}
+}
